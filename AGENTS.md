@@ -127,3 +127,13 @@ Docs accompany every code change: update affected README and JSDoc contracts tog
 ## Vendoring policy
 
 `vendor/` packages are pinned source copies (manifest with upstream SHAs in [vendor/README.md](vendor/README.md)). Update via the sync procedure there; re-apply or retire the logged local modifications; rerun `pnpm run test && pnpm run build`.
+
+## DXC 仓库的 Git 分支管理
+
+- 未经用户明确授权，不创建分支或 worktree，不切换当前工作区的分支。任务名、Issue、功能名或目标目录均不代表授权。
+- 已获授权的日常同步和推送仅限当前分支及其已配置的 upstream。发现当前分支没有 upstream 时，先核实分支来源、目标远端和目标分支，向用户说明核实结果。未经用户明确授权，不设置 upstream，不发布新分支。
+
+## Fork 仓库的功能扩展与上游兼容
+
+- 在 fork 仓库中，所有额外功能都要按职责拆分为独立模块或组件，尽量与上游核心代码解耦。优先通过上游已有的插件、扩展点、配置或公开接口接入。
+- 必须修改上游源码时，将改动集中在少量接入点，把业务逻辑留在扩展模块内，避免无关的重构和格式化。记录依赖的上游接口和必要改动，合并上游更新时验证原有功能和扩展功能，尽量减少合并冲突和兼容性问题。
