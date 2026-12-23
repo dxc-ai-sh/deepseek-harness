@@ -1,0 +1,9 @@
+# Only generic build inputs; deployment data, package tarballs and credentials
+# are always runtime mounts, never image layers.
+**
+!Dockerfile
+!entrypoint.sh
+!runtime.mjs
+
+!Dockerfile.source
+!install-source.mjs

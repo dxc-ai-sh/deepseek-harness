@@ -1,0 +1,37 @@
+# syntax=docker/dockerfile:1.4
+FROM node:24.22.3-bookworm-slim AS pack
+ARG PNPM_VERSION=11.28.5
+RUN apt-get update && apt-get install -y --no-install-recommends bash ca-certificates git build-essential python3 pkg-config libssl-dev curl \
+    && npm install --global --no-audit --no-fund "pnpm@${PNPM_VERSION}" \
+    && rm -rf /var/lib/apt/lists/*
+ENV ELECTRON_SKIP_BINARY_DOWNLOAD=1
+COPY --from=fork_source / /src
+WORKDIR /src
+RUN pnpm install --frozen-lockfile \
+    && pnpm run release:verify --family dsh \
+    && pnpm run build:artifacts --profile official --stage-dsh-docs \
+    && pnpm run release:pack --family dsh --out dist/npm \
+    && pnpm run release:pack --family vendor --out dist/npm-vendor \
+    && pnpm --dir native/system run build:ts \
+    && mkdir -p /src/dist/npm-landlock \
+    && pnpm --dir native/system/packages/entry pack --pack-destination /src/dist/npm-landlock \
+    && pnpm run release:verify-packed-install --family dsh --from dist/npm --from dist/npm-vendor --from dist/npm-landlock
+RUN mkdir /release && cp dist/npm/*.tgz dist/npm-vendor/*.tgz dist/npm-landlock/*.tgz /release/
+FROM node:24.22.3-bookworm-slim
+ARG PNPM_VERSION=11.28.5
+RUN apt-get update && apt-get install -y --no-install-recommends bash ca-certificates git openssh-client \
+    && rm -rf /var/lib/apt/lists/* \
+    && npm install --global --no-audit --no-fund "pnpm@${PNPM_VERSION}"
+COPY --from=pack /release /opt/dsh-release
+COPY install-source.mjs /opt/dsh-compose/install-source.mjs
+RUN mkdir /opt/dsh-core \
+    && node /opt/dsh-compose/install-source.mjs \
+    && cd /opt/dsh-core && npm install --no-audit --no-fund --omit=optional \
+    && /opt/dsh-core/node_modules/.bin/dsh --version \
+    && install -d -o node -g node /var/lib/dsh /workspace /plugin-input
+ENV PATH=/opt/dsh-core/node_modules/.bin:$PATH DSH_HOME=/var/lib/dsh
+WORKDIR /workspace
+COPY --chmod=755 entrypoint.sh /opt/dsh-compose/entrypoint.sh
+COPY runtime.mjs /opt/dsh-compose/runtime.mjs
+USER node
+ENTRYPOINT ["/opt/dsh-compose/entrypoint.sh"]

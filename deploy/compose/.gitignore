@@ -1,0 +1,7 @@
+.env
+.env.*
+!.env.example
+plugin-input/*
+!plugin-input/.gitkeep
+*.private.yml
+*.private.yaml

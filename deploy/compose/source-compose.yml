@@ -1,0 +1,8 @@
+# Optional fork-source lane; source context must be a committed Git snapshot.
+services:
+  harness:
+    build:
+      context: .
+      dockerfile: Dockerfile.source
+      additional_contexts:
+        fork_source: ${DSH_SOURCE_SNAPSHOT:?Run prepare-source.sh and set DSH_SOURCE_SNAPSHOT}
